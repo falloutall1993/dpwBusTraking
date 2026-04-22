@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DPW Bus – Chauffeur</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#003366" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <!-- Carte plein écran -->
+  <div id="driver-map"></div>
+
+  <!-- Toggle Online / Offline -->
+  <div class="driver-toggle-wrap">
+    <div class="driver-toggle">
+      <button class="toggle-btn active-offline" id="btn-offline">⏹ Offline</button>
+      <button class="toggle-btn" id="btn-online">▶ Online</button>
+    </div>
+  </div>
+
+  <!-- Panel bas : récapitulatif demandes -->
+  <div class="driver-bottom">
+    <div class="driver-bottom-handle"></div>
+    <div class="driver-bottom-header">
+      <h2>Demandes en attente</h2>
+      <span class="req-count-badge" id="req-count">0</span>
+    </div>
+    <div class="driver-req-list" id="req-list">
+      <div class="empty-state">Aucune demande en cours</div>
+    </div>
+  </div>
+
+  <script src="firebase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

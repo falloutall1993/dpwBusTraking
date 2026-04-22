@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DP World – Employé</title>
+  <title>DPW Bus – Employé</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#003366" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="DPW Bus" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js"></script>
@@ -18,56 +17,33 @@
 </head>
 <body>
 
-  <header>
-    <h1>🚌 DP World Bus Tracking</h1>
-    <span class="role-badge">Employé</span>
-  </header>
+  <!-- Carte plein écran -->
+  <div id="map"></div>
 
-  <nav>
-    <a href="index.html">Accueil</a>
-    <a href="user.html" class="active">Ma vue</a>
-    <a href="driver.html">Chauffeur</a>
-  </nav>
+  <!-- Header flottant -->
+  <div class="float-header">
+    <h1>🚌 DPW Bus</h1>
+    <div class="bus-status-pill">
+      <span class="status-dot offline" id="status-dot"></span>
+      <span id="status-text">Chargement…</span>
+    </div>
+  </div>
 
-  <div class="container">
-
-    <!-- Statut bus -->
-    <div class="card">
-      <h2>📡 Statut du bus</h2>
-      <div class="status-bar">
-        <span class="status-dot offline" id="status-dot"></span>
-        <span id="status-text">Connexion en cours…</span>
+  <!-- Bottom sheet -->
+  <div class="bottom-sheet">
+    <div class="stop-detected-row">
+      <div class="stop-icon" id="stop-icon">📍</div>
+      <div class="stop-info">
+        <div class="stop-label" id="stop-label">Arrêt détecté</div>
+        <div class="stop-name" id="stop-name">Localisation en cours…</div>
       </div>
-      <div id="distance-badge" class="distance-badge" style="display:none">
-        📏 Distance : <strong id="distance-val">—</strong>
-      </div>
+      <div class="distance-chip" id="distance-chip" style="display:none">— km</div>
     </div>
 
-    <!-- Carte -->
-    <div class="card">
-      <h2>🗺️ Position en temps réel</h2>
-      <div id="map"></div>
-    </div>
-
-    <!-- Demande de bus -->
-    <div class="card">
-      <h2>🙋 Demander le bus</h2>
-
-      <!-- Arrêt détecté automatiquement -->
-      <div id="stop-detected" style="
-        background:#eef2ff;border-left:4px solid #003366;
-        padding:12px 14px;border-radius:8px;margin-bottom:14px;
-        font-size:0.9rem;color:#003366;font-weight:600;min-height:44px;
-      ">
-        📍 Détection de votre position…
-      </div>
-
-      <button class="btn btn-primary" id="btn-request" disabled>
-        🚏 Demander le bus ici
-      </button>
-      <p id="req-status" style="margin-top:10px;font-size:0.85rem;color:#28a745;min-height:20px"></p>
-    </div>
-
+    <button class="btn-request" id="btn-request" disabled>
+      🚏 Demander le bus ici
+    </button>
+    <div id="req-status"></div>
   </div>
 
   <script src="firebase.js"></script>

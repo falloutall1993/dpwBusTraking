@@ -223,44 +223,43 @@ function initUserPage() {
   let busPos       = null;
   let detectedStop = null;
 
-  const statusDot    = document.getElementById("status-dot");
-  const statusText   = document.getElementById("status-text");
-  const distBadge    = document.getElementById("distance-badge");
-  const distVal      = document.getElementById("distance-val");
-  const stopDetected = document.getElementById("stop-detected");
-  const reqBtn       = document.getElementById("btn-request");
-  const reqStatus    = document.getElementById("req-status");
+  const statusDot   = document.getElementById("status-dot");
+  const statusText  = document.getElementById("status-text");
+  const stopIcon    = document.getElementById("stop-icon");
+  const stopLabel   = document.getElementById("stop-label");
+  const stopName    = document.getElementById("stop-name");
+  const distChip    = document.getElementById("distance-chip");
+  const reqBtn      = document.getElementById("btn-request");
+  const reqStatus   = document.getElementById("req-status");
 
   // ── Géolocalisation & détection arrêt ──
   function onUserPosition(pos) {
     const { latitude: lat, longitude: lng } = pos.coords;
 
-    // Vérifier périmètre
     if (!isInsideDPWorld(lat, lng)) {
-      stopDetected.innerHTML = `⛔ Vous êtes hors du périmètre DP World`;
-      stopDetected.style.borderLeftColor = "#dc3545";
-      stopDetected.style.color = "#dc3545";
-      reqBtn.disabled = true;
-      reqStatus.textContent = "❌ Demande rejetée : vous êtes hors du périmètre DP World (plus de 100m du bord).";
+      stopIcon.textContent  = "⛔";
+      stopLabel.textContent = "Hors périmètre";
+      stopName.textContent  = "Vous êtes hors du périmètre DP World";
+      stopName.style.color  = "#dc3545";
+      reqBtn.disabled       = true;
+      reqBtn.className      = "btn-request rejected";
+      reqStatus.textContent = "Plus de 100m du bord — demande impossible.";
       reqStatus.style.color = "#dc3545";
       return;
     }
 
-    // Réinitialiser styles si l'utilisateur était hors périmètre
-    stopDetected.style.borderLeftColor = "#003366";
-    stopDetected.style.color = "#003366";
+    stopName.style.color  = "#003366";
     reqStatus.style.color = "#28a745";
+    reqBtn.className      = "btn-request";
 
-    // Arrêt le plus proche
     const { stop, meters } = nearestStop(lat, lng);
     detectedStop = stop;
-    stopDetected.innerHTML = `
-      <span style="font-size:0.78rem;color:#888;font-weight:400">Arrêt le plus proche (${Math.round(meters)} m)</span><br>
-      ${stop.name}
-    `;
-    reqBtn.disabled = false;
 
-    // Placer le marqueur utilisateur sur l'arrêt (pas sur le GPS brut)
+    stopIcon.textContent  = extractEmoji(stop.name);
+    stopLabel.textContent = `Arrêt le plus proche · ${Math.round(meters)} m`;
+    stopName.textContent  = stop.name;
+    reqBtn.disabled       = false;
+
     if (!userMarker) {
       userMarker = L.marker([stop.lat, stop.lng], {
         icon: L.divIcon({
@@ -268,35 +267,35 @@ function initUserPage() {
           html: `<div style="font-size:24px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">📍</div>`,
           iconAnchor: [12, 12],
         })
-      }).addTo(map).bindPopup(`📍 Vous êtes ici — ${stop.name}`);
+      }).addTo(map).bindPopup(`📍 ${stop.name}`);
     } else {
       userMarker.setLatLng([stop.lat, stop.lng]);
-      userMarker.setPopupContent(`📍 Vous êtes ici — ${stop.name}`);
+      userMarker.setPopupContent(`📍 ${stop.name}`);
     }
 
     if (busPos) {
       const km = distanceKm(busPos.lat, busPos.lng, stop.lat, stop.lng);
-      distBadge.style.display = "inline-flex";
-      distVal.textContent     = `${km} km`;
+      distChip.style.display = "block";
+      distChip.textContent   = `${km} km`;
     }
   }
 
   if (navigator.geolocation) {
     navigator.geolocation.watchPosition(onUserPosition,
-      () => { stopDetected.textContent = "⚠️ Géolocalisation refusée."; },
+      () => { stopName.textContent = "⚠️ Géolocalisation refusée."; },
       { enableHighAccuracy: true, maximumAge: 10000 }
     );
   } else {
-    stopDetected.textContent = "⚠️ Géolocalisation non supportée.";
+    stopName.textContent = "⚠️ Géolocalisation non supportée.";
   }
 
   // ── Bus en temps réel ──
   db.ref(`bus/${BUS_ID}`).on("value", snap => {
     const data = snap.val();
     if (!data || !data.lat) {
-      statusDot.className     = "status-dot offline";
-      statusText.textContent  = "Bus hors ligne";
-      distBadge.style.display = "none";
+      statusDot.className    = "status-dot offline";
+      statusText.textContent = "Bus hors ligne";
+      distChip.style.display = "none";
       busPos = null;
       return;
     }
@@ -307,8 +306,8 @@ function initUserPage() {
     const isStale = Date.now() - (updatedAt || 0) > 30_000;
     statusDot.className    = isStale ? "status-dot warning" : "status-dot online";
     statusText.textContent = isStale
-      ? `Dernière position : ${formatTime(updatedAt)}`
-      : `Bus en ligne · ${formatTime(updatedAt)}`;
+      ? `Dernière pos. ${formatTime(updatedAt)}`
+      : `En ligne · ${formatTime(updatedAt)}`;
 
     if (!busMarker) {
       busMarker = L.marker([lat, lng], { icon: makeBusIcon() })
@@ -320,20 +319,15 @@ function initUserPage() {
     if (detectedStop) {
       const km = distanceKm(lat, lng, detectedStop.lat, detectedStop.lng);
       const m  = distanceMeters(lat, lng, detectedStop.lat, detectedStop.lng);
-      distBadge.style.display = "inline-flex";
-      distVal.textContent     = `${km} km`;
-      if (m < AUTO_TREAT_M) {
-        statusText.textContent = `🚍 Bus en approche de ${detectedStop.name} !`;
-      }
+      distChip.style.display = "block";
+      distChip.textContent   = `${km} km`;
+      if (m < AUTO_TREAT_M) statusText.textContent = `🚍 Bus en approche !`;
     }
   });
 
   // ── Demande de bus ──
   reqBtn.addEventListener("click", () => {
-    if (!detectedStop) {
-      reqStatus.textContent = "⚠️ Position non encore détectée, patientez.";
-      return;
-    }
+    if (!detectedStop) return;
     db.ref("requests").push({
       stopId:    detectedStop.id,
       stopName:  detectedStop.name,
@@ -341,10 +335,19 @@ function initUserPage() {
       lng:       detectedStop.lng,
       timestamp: Date.now(),
     }).then(() => {
-      reqStatus.textContent = `✅ Demande envoyée — ${detectedStop.name}`;
-      reqBtn.disabled = true;
-      setTimeout(() => { reqStatus.textContent = ""; reqBtn.disabled = false; }, 10_000);
-    }).catch(err => { reqStatus.textContent = "❌ Erreur : " + err.message; });
+      reqBtn.className      = "btn-request sent";
+      reqBtn.textContent    = "✅ Demande envoyée !";
+      reqBtn.disabled       = true;
+      reqStatus.textContent = detectedStop.name;
+      setTimeout(() => {
+        reqBtn.className   = "btn-request";
+        reqBtn.innerHTML   = "🚏 Demander le bus ici";
+        reqBtn.disabled    = false;
+        reqStatus.textContent = "";
+      }, 10_000);
+    }).catch(err => {
+      reqStatus.textContent = "❌ " + err.message;
+    });
   });
 }
 
@@ -360,39 +363,30 @@ function initDriverPage() {
   let watchId      = null;
   const reqMarkers = {};
   let pendingReqs  = {};
+  let isOnline     = false;
 
-  const startBtn   = document.getElementById("btn-start");
-  const stopBtn    = document.getElementById("btn-stop");
-  const trackDot   = document.getElementById("track-dot");
-  const trackText  = document.getElementById("track-text");
+  const btnOnline  = document.getElementById("btn-online");
+  const btnOffline = document.getElementById("btn-offline");
   const reqList    = document.getElementById("req-list");
   const reqCount   = document.getElementById("req-count");
-  const autoBanner = document.getElementById("auto-treated-banner");
 
-  function showAutoTreatedBanner(stopName) {
-    autoBanner.textContent   = `✅ Arrêt desservi : ${stopName} — demandes traitées automatiquement`;
-    autoBanner.style.display = "block";
-    clearTimeout(autoBanner._timer);
-    autoBanner._timer = setTimeout(() => { autoBanner.style.display = "none"; }, 5000);
+  function setOnline() {
+    if (!navigator.geolocation) { alert("Géolocalisation non supportée."); return; }
+    isOnline = true;
+    btnOnline.className  = "toggle-btn active-online";
+    btnOffline.className = "toggle-btn";
+    watchId = navigator.geolocation.watchPosition(sendPosition,
+      err => console.error("GPS:", err),
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
   }
 
-  function checkAutoTreat(busLat, busLng) {
-    if (!Object.keys(pendingReqs).length) return;
-    const byStop = {};
-    Object.entries(pendingReqs).forEach(([id, req]) => {
-      if (!byStop[req.stopId]) byStop[req.stopId] = [];
-      byStop[req.stopId].push(id);
-    });
-    Object.entries(byStop).forEach(([stopId, ids]) => {
-      const stop = getStopById(stopId);
-      if (!stop) return;
-      if (distanceMeters(busLat, busLng, stop.lat, stop.lng) <= AUTO_TREAT_M) {
-        const updates = {};
-        ids.forEach(id => { updates[id] = null; });
-        db.ref("requests").update(updates);
-        showAutoTreatedBanner(stop.name);
-      }
-    });
+  function setOffline() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    isOnline = false;
+    btnOffline.className = "toggle-btn active-offline";
+    btnOnline.className  = "toggle-btn";
+    db.ref(`bus/${BUS_ID}`).update({ updatedAt: 0 });
   }
 
   function sendPosition(pos) {
@@ -405,29 +399,10 @@ function initDriverPage() {
     } else {
       driverMarker.setLatLng([lat, lng]);
     }
-    checkAutoTreat(lat, lng);
   }
 
-  startBtn.addEventListener("click", () => {
-    if (!navigator.geolocation) { alert("Géolocalisation non supportée."); return; }
-    startBtn.disabled     = true;
-    stopBtn.disabled      = false;
-    trackDot.className    = "status-dot online";
-    trackText.textContent = "Tracking actif";
-    watchId = navigator.geolocation.watchPosition(sendPosition,
-      err => console.error("GPS:", err),
-      { enableHighAccuracy: true, maximumAge: 5000 }
-    );
-  });
-
-  stopBtn.addEventListener("click", () => {
-    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    startBtn.disabled     = false;
-    stopBtn.disabled      = true;
-    trackDot.className    = "status-dot offline";
-    trackText.textContent = "Tracking arrêté";
-    db.ref(`bus/${BUS_ID}`).update({ updatedAt: 0 });
-  });
+  btnOnline.addEventListener("click",  setOnline);
+  btnOffline.addEventListener("click", setOffline);
 
   db.ref("requests").on("value", snap => {
     const data  = snap.val() || {};
@@ -458,50 +433,41 @@ function initDriverPage() {
     });
 
     Object.entries(byStop).forEach(([stopId, group]) => {
-      // Un seul marqueur par arrêt
       if (!reqMarkers[stopId]) {
         reqMarkers[stopId] = L.marker([group.lat, group.lng], { icon: makeRequestIcon() })
           .addTo(map)
-          .bindPopup(`
-            <strong style="color:#003366">${group.stopName}</strong><br/>
-            <span style="font-size:0.78rem;color:#888">${group.ids.length} demande(s)</span>
-          `);
+          .bindPopup(`<strong style="color:#003366">${group.stopName}</strong><br/>
+            <span style="font-size:0.78rem;color:#888">${group.ids.length} demande(s)</span>`);
       } else {
-        reqMarkers[stopId].getPopup()?.setContent(`
-          <strong style="color:#003366">${group.stopName}</strong><br/>
-          <span style="font-size:0.78rem;color:#888">${group.ids.length} demande(s)</span>
-        `);
+        reqMarkers[stopId].getPopup()?.setContent(
+          `<strong style="color:#003366">${group.stopName}</strong><br/>
+           <span style="font-size:0.78rem;color:#888">${group.ids.length} demande(s)</span>`
+        );
       }
 
-      // Item liste groupé
-      const li = document.createElement("li");
-      li.className = "request-item";
-      li.innerHTML = `
-        <strong>${group.stopName}</strong>
-        <span class="meta">👥 ${group.ids.length} personne${group.ids.length > 1 ? "s" : ""} en attente</span>
-        <span class="meta">🕐 Depuis ${formatTime(group.oldest)}</span>
-        <button class="btn btn-success"
-          style="margin-top:8px;padding:7px 14px;font-size:0.82rem"
-          onclick="treatStop('${stopId}', '${group.stopName}')">
-          ✓ Traité — ${group.stopName}
-        </button>
+      const card = document.createElement("div");
+      card.className = "stop-card";
+      card.innerHTML = `
+        <div class="sc-icon">${extractEmoji(group.stopName)}</div>
+        <div class="sc-info">
+          <div class="sc-name">${group.stopName}</div>
+          <div class="sc-meta">👥 ${group.ids.length} personne${group.ids.length > 1 ? "s" : ""} · ${formatTime(group.oldest)}</div>
+        </div>
+        <button class="sc-treat" onclick="treatStop('${stopId}')">✓ Traité</button>
       `;
-      reqList.appendChild(li);
+      reqList.appendChild(card);
     });
   });
 }
 
-// ── Traiter toutes les demandes d'un arrêt (appelé depuis HTML) ──
-function treatStop(stopId, stopName) {
+// ── Traiter toutes les demandes d'un arrêt ──
+function treatStop(stopId) {
   db.ref("requests").once("value").then(snap => {
-    const data = snap.val() || {};
     const updates = {};
-    Object.entries(data).forEach(([id, req]) => {
+    Object.entries(snap.val() || {}).forEach(([id, req]) => {
       if (req.stopId === stopId) updates[id] = null;
     });
-    db.ref("requests").update(updates).then(() => {
-      console.log(`Arrêt "${stopName}" traité — ${Object.keys(updates).length} demande(s) supprimée(s)`);
-    });
+    db.ref("requests").update(updates);
   });
 }
 
