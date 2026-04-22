@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DP World – Chauffeur</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#003366" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="DPW Bus" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <header>
+    <h1>🚌 DP World Bus Tracking</h1>
+    <span class="role-badge">Chauffeur</span>
+  </header>
+
+  <nav>
+    <a href="index.html">Accueil</a>
+    <a href="user.html">Employé</a>
+    <a href="driver.html" class="active">Ma vue</a>
+  </nav>
+
+  <div class="container">
+
+    <!-- Contrôles tracking -->
+    <div class="card">
+      <h2>📡 Mon tracking GPS</h2>
+      <div class="status-bar" style="margin-bottom:14px">
+        <span class="status-dot offline" id="track-dot"></span>
+        <span id="track-text">Tracking inactif</span>
+      </div>
+      <div class="tracking-controls">
+        <button class="btn btn-success" id="btn-start">▶ Démarrer le tracking</button>
+        <button class="btn btn-danger"  id="btn-stop" disabled>⏹ Arrêter le tracking</button>
+      </div>
+    </div>
+
+    <!-- Carte chauffeur -->
+    <div class="card">
+      <h2>🗺️ Ma position</h2>
+      <div id="driver-map"></div>
+    </div>
+
+    <!-- Notification arrêts auto-traités -->
+    <div id="auto-treated-banner" style="display:none;
+      background:#28a745;color:white;
+      padding:12px 16px;border-radius:10px;
+      margin-bottom:14px;font-size:0.9rem;font-weight:600;
+      text-align:center;box-shadow:0 2px 8px rgba(40,167,69,0.3)">
+    </div>
+
+    <!-- Liste des demandes -->
+    <div class="card">
+      <h2>
+        🙋 Demandes en attente
+        <span id="req-count"
+          style="background:#f0a500;color:#1a1a2e;font-size:0.75rem;
+                 padding:2px 10px;border-radius:20px;font-weight:700">0</span>
+      </h2>
+      <ul class="request-list" id="req-list">
+        <li class="empty-state">Aucune demande en cours</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <script src="firebase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

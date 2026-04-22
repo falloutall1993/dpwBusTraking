@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "bus": {
+      ".read": true,
+      ".write": true
+    },
+    "requests": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
